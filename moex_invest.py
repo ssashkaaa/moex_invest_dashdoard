@@ -10,6 +10,7 @@ import requests
 import plotly.graph_objs as go
 import plotly.express as px
 from datetime import datetime, timedelta
+import certifi
 
 main_color = "#D62728"
 second_color = "#808080"
@@ -22,39 +23,102 @@ st.title("Анализ и прогнозирование доходности и
 
 
 
-# Ввод данных пользователем: выбор своего ивестиционного портфеля (акции + их веса в портфеле)
+# # Ввод данных пользователем: выбор своего ивестиционного портфеля (акции + их веса в портфеле)
+# @st.cache_data(ttl=3600)
+# def get_securities(): #функция, которая загружает список доступных акций с Мосбиржи с основного рынка TQBR
+#     with requests.Session() as session:
+#         try:
+#             data = apimoex.get_board_securities(session, board='TQBR')
+#             df = pd.DataFrame(data)
+#             needed_cols = ['SECID', 'SHORTNAME', 'PREVPRICE', 'LOTSIZE', 'FACEVALUE', 'CURRENCYID', 'ISIN']
+#             existing_cols = [col for col in needed_cols if col in df.columns]
+#             df = df[existing_cols]
+#             return df #dataframe с информацией об акциях
+#         except Exception as e:
+#             st.error(f"Ошибка при загрузке текущего списка акций: {e}")
+#             return pd.DataFrame()
+
+
+# @st.cache_data(ttl=3600)
+# def get_history(ticker, start, end): #функция для получения исторических данных по конкретной акции за указанный период
+#     with requests.Session() as session:
+#         try:
+#             if ticker == "IMOEX":
+#                 data = apimoex.get_market_candles(session, security=ticker, market="index", engine="stock", interval=24, start=start, end=end)
+#             else:
+#                 data = apimoex.get_market_candles(session, security=ticker, interval=24, start=start, end=end)
+#             df = pd.DataFrame(data)
+#             if not df.empty:
+#                 df['begin'] = pd.to_datetime(df['begin'])
+#                 df.set_index('begin', inplace=True) 
+#             return df
+#         except Exception as e:
+#             st.warning(f"Ошибка при загрузке данных для {ticker}: {e}")#формально для тикера
+#             return pd.DataFrame()
+        
 @st.cache_data(ttl=3600)
-def get_securities(): #функция, которая загружает список доступных акций с Мосбиржи с основного рынка TQBR
+def get_securities():
     with requests.Session() as session:
+        session.verify = certifi.where()
+
         try:
-            data = apimoex.get_board_securities(session, board='TQBR')
+            data = apimoex.get_board_securities(
+                session, board='TQBR'
+            )
             df = pd.DataFrame(data)
-            needed_cols = ['SECID', 'SHORTNAME', 'PREVPRICE', 'LOTSIZE', 'FACEVALUE', 'CURRENCYID', 'ISIN']
-            existing_cols = [col for col in needed_cols if col in df.columns]
-            df = df[existing_cols]
-            return df #dataframe с информацией об акциях
+
+            needed_cols = [
+                'SECID', 'SHORTNAME', 'PREVPRICE',
+                'LOTSIZE', 'FACEVALUE', 'CURRENCYID', 'ISIN'
+            ]
+            existing_cols = [
+                col for col in needed_cols if col in df.columns
+            ]
+
+            return df[existing_cols]
+
         except Exception as e:
             st.error(f"Ошибка при загрузке текущего списка акций: {e}")
             return pd.DataFrame()
 
 
 @st.cache_data(ttl=3600)
-def get_history(ticker, start, end): #функция для получения исторических данных по конкретной акции за указанный период
+def get_history(ticker, start, end):
     with requests.Session() as session:
+        session.verify = certifi.where()
+
         try:
             if ticker == "IMOEX":
-                data = apimoex.get_market_candles(session, security=ticker, market="index", engine="stock", interval=24, start=start, end=end)
+                data = apimoex.get_market_candles(
+                    session,
+                    security=ticker,
+                    market="index",
+                    engine="stock",
+                    interval=24,
+                    start=start,
+                    end=end
+                )
             else:
-                data = apimoex.get_market_candles(session, security=ticker, interval=24, start=start, end=end)
+                data = apimoex.get_market_candles(
+                    session,
+                    security=ticker,
+                    interval=24,
+                    start=start,
+                    end=end
+                )
+
             df = pd.DataFrame(data)
+
             if not df.empty:
                 df['begin'] = pd.to_datetime(df['begin'])
-                df.set_index('begin', inplace=True) 
+                df.set_index('begin', inplace=True)
+
             return df
+
         except Exception as e:
-            st.warning(f"Ошибка при загрузке данных для {ticker}: {e}")#формально для тикера
+            st.warning(f"Ошибка при загрузке данных для {ticker}: {e}")
             return pd.DataFrame()
-        
+
 
 securities_df = get_securities() #получаем список тикеров и работаем с ним, если он не пустой
 if not securities_df.empty:
